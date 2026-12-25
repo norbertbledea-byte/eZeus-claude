@@ -1871,8 +1871,7 @@ static int eFillStorage(eGameBoard& board, const eCityId cid, const eResourceTyp
 // (stones -> dry land, flattened to the lowest altitude around).
 // Your own buildings and citizens are not touched.
 static FILE* eFbLog() {
-    static FILE* f = fopen("fireball_log.txt", "a");
-    return f;
+    return nullptr; // diagnostics off
 }
 
 static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
@@ -1968,10 +1967,6 @@ static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
 }
 
 bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
-    if(const auto f = eFbLog()) {
-        fprintf(f, "key %d locked=%d\n", (int)e.key(), (int)mLocked);
-        fflush(f);
-    }
     if(mLocked) return true;
     const auto k = e.key();
     if(k == SDL_Scancode::SDL_SCANCODE_J && !mBoard->editorMode()) {
@@ -2019,12 +2014,6 @@ bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
                     eSummonName(gSummonId) + " summoned!");
         }
         return true;
-    }
-    if(k == SDL_Scancode::SDL_SCANCODE_F) {
-        if(const auto f = eFbLog()) {
-            fprintf(f, "key F editor=%d hover=%d,%d\n", (int)mBoard->editorMode(), mHoverTX, mHoverTY);
-            fflush(f);
-        }
     }
     if(k == SDL_Scancode::SDL_SCANCODE_F && !mBoard->editorMode()) {
         if(mBoard->tile(mHoverTX, mHoverTY)) {
