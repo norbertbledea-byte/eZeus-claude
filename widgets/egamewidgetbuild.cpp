@@ -2001,7 +2001,7 @@ bool eGameWidget::buildMouseRelease() {
         case eBuildingMode::templeHermes:
         case eBuildingMode::templePoseidon:
         case eBuildingMode::templeZeus: {
-            const int maxSancts = mBoard->maxSanctuaries(cid);
+            const int maxSancts = 99; // cheat: no sanctuary count limit (was mBoard->maxSanctuaries(cid))
             const auto sancts = mBoard->sanctuaries(cid);
             const int nBuilt = sancts.size();
             if(!mEditorMode && nBuilt >= maxSancts) {
