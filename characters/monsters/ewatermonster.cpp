@@ -40,8 +40,8 @@ eWaterMonster::getTexture(const eTileSize size) const {
         wrap = false;
         coll = &texs.fDie;
         break;
-    default:
-        return nullptr;
+    default: // fix: idle / appear states had no sprite -> invisible monster
+        return texs.fWalk[oid].getTexture(0);
     }
 
     return eCharacter::getTexture(coll, wrap, reverse);
