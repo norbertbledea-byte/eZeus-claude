@@ -1122,6 +1122,22 @@ bool eBoardCity::availableBuilding(const eBuildingType type,
     case eBuildingType::horseTrainer: {
         if(mAtlantean) return false;
     } break;
+    case eBuildingType::templeAphrodite:
+    case eBuildingType::templeApollo:
+    case eBuildingType::templeAres:
+    case eBuildingType::templeArtemis:
+    case eBuildingType::templeAthena:
+    case eBuildingType::templeAtlas:
+    case eBuildingType::templeDemeter:
+    case eBuildingType::templeDionysus:
+    case eBuildingType::templeHades:
+    case eBuildingType::templeHephaestus:
+    case eBuildingType::templeHera:
+    case eBuildingType::templeHermes:
+    case eBuildingType::templePoseidon:
+    case eBuildingType::templeZeus:
+        // cheat: all sanctuaries unlocked, one per god
+        return mAvailableBuildings.sanctuaryNotBuilt(type);
     default:
         break;
     }

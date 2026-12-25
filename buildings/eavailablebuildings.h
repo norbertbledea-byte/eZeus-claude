@@ -41,7 +41,13 @@ struct eAvailableBuildings {
                   const int id = -1);
 
     void startEpisode(const eAvailableBuildings& o);
-private:    
+
+    // cheat: any god's sanctuary may be built (once each)
+    bool sanctuaryNotBuilt(const eBuildingType type) const {
+        return const_cast<eAvailableBuildings*>(this)->availablePtr(type) &&
+               *const_cast<eAvailableBuildings*>(this)->availablePtr(type) != eAvailable::built;
+    }
+private:
     void startEpisode(const eAvailableBuildings& o,
                       bool eAvailableBuildings::* ptr);
     void startEpisode(const eAvailableBuildings& o,
