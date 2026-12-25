@@ -1,4 +1,6 @@
 #include "egamewidget.h"
+#include "buildings/ejesuschurch.h"
+#include "widgets/eframedbutton.h"
 
 #include "buildings/allbuildings.h"
 
@@ -143,8 +145,44 @@ eInfoWidget* eGameWidget::openInfoWidget(eBuilding* const b) {
             }
             rWid->addText(info);
             wid = rWid;
-        } else {
-            const auto bWid = new eInfoWidget(window(), this, true, true);
+        } else if(const auto jc = dynamic_cast<eJesusChurch*>(b)) {
+            const auto jWid = new eInfoWidget(window(), this, true, true);
+            jWid->initialize(eBuilding::sNameForBuilding(b));
+            const auto cw = jWid->addCentralWidget();
+            const int cww = cw->width();
+            const int pad = resolution().largePadding();
+            const auto desc = new eLabel(window());
+            desc->setNoPadding();
+            desc->setSmallFontSize();
+            desc->setWrapWidth(cww);
+            desc->setText("The house of Jesus, protector of the city. He never leaves, "
+                          "defeats every monster, invader and hostile god, and returns "
+                          "from here if he is ever gone. Pray to him while your army "
+                          "marches to war and he will join it.");
+            desc->fitContent();
+            cw->addWidget(desc);
+            const auto reason = new eLabel(window());
+            reason->setNoPadding();
+            reason->setSmallFontSize();
+            reason->setWrapWidth(cww);
+            const auto pb = new eFramedButton("Pray to Jesus", window());
+            pb->setUnderline(false);
+            pb->fitContent();
+            cw->addWidget(pb);
+            cw->addWidget(reason);
+            const auto board = mBoard;
+            const auto cid = jc->cityId();
+            pb->setPressAction([board, cid, reason, cw, pad]() {
+                reason->setText(eJesusPray(*board, cid));
+                reason->setLightFontColor();
+                reason->fitContent();
+                cw->stackVertically(pad);
+            });
+            cw->stackVertically(pad);
+            pb->align(eAlignment::hcenter);
+            wid = jWid;
+        } else {
+            const auto bWid = new eInfoWidget(window(), this, true, true);
             if(const auto r = dynamic_cast<eRoad*>(b)) {
                 if(r->isRoadblock()) {
                     bWid->initialize(eLanguage::zeusText(155, 0));

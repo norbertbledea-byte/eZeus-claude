@@ -2009,31 +2009,10 @@ bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
         showTip(ePlayerCityTarget(cid), "Jesus has come to protect your city!");
         return true;
     }
-    if(k == SDL_Scancode::SDL_SCANCODE_F10) { // Jesus joins the army that is on its way
+    if(k == SDL_Scancode::SDL_SCANCODE_F10) { // pray to Jesus (joins the army on its way)
         if(mBoard->editorMode()) return true;
-        mBoard->waitUntilFinished();
         const auto cid = mViewedCityId;
-        const auto tgt = ePlayerCityTarget(cid);
-        if(!eJesusExists(*mBoard, cid)) {
-            showTip(tgt, "Call Jesus first (F8) or build his church (F9)");
-            return true;
-        }
-        const auto pid = mBoard->cityIdToPlayerId(cid);
-        const auto& cs = mBoard->conquests(pid);
-        if(cs.empty()) {
-            showTip(tgt, "Send an army to attack a city first, then press F10 while it travels");
-            return true;
-        }
-        static std::set<const void*> sJoined;
-        const void* const ev = cs[0];
-        if(sJoined.count(ev)) {
-            showTip(tgt, "Jesus already marches with this army");
-            return true;
-        }
-        sJoined.insert(ev);
-        eCheatAddGodToWar(cs[0], 40);
-        eSounds::playFireballHitSound();
-        showTip(tgt, "Jesus joined your army! Victory is near.");
+        showTip(ePlayerCityTarget(cid), eJesusPray(*mBoard, cid));
         return true;
     }
     if(k == SDL_Scancode::SDL_SCANCODE_F9) {  // build the Church of Jesus (4x4) at the mouse

@@ -44,3 +44,38 @@ void eJesusChurch::timeChanged(const int by) {
     const auto road = eTileHelper::closestRoad(ct->x(), ct->y(), board);
     eSpawnJesus(board, cid, road ? road : ct);
 }
+
+#include <set>
+#include "gameEvents/eplayerconquesteventbase.h"
+void eCheatAddGodToWar(const ePlayerConquestEventBase* e, const int s);
+
+std::string eJesusPray(eGameBoard& board, const eCityId cid) {
+    board.waitUntilFinished();
+    if(!eJesusExists(board, cid)) {
+        eTile* tile = nullptr;
+        auto cs = board.buildings(cid, eBuildingType::jesusChurchBig);
+        const auto cs4 = board.buildings(cid, eBuildingType::jesusChurch);
+        cs.insert(cs.end(), cs4.begin(), cs4.end());
+        if(!cs.empty()) {
+            const auto ct = cs[0]->centerTile();
+            if(ct) {
+                tile = eTileHelper::closestRoad(ct->x(), ct->y(), board);
+                if(!tile) tile = ct;
+            }
+        }
+        if(!tile) return "Build the Church of Jesus (F9) or press F8 over a road to call him";
+        eSpawnJesus(board, cid, tile);
+        return "Jesus has come to protect your city!";
+    }
+    const auto pid = board.cityIdToPlayerId(cid);
+    const auto& conq = board.conquests(pid);
+    if(conq.empty()) {
+        return "Jesus protects your city. Send an army to war, then pray again and he will march with it.";
+    }
+    static std::set<const void*> sJoined;
+    const void* const ev = conq[0];
+    if(sJoined.count(ev)) return "Jesus already marches with your army.";
+    sJoined.insert(ev);
+    eCheatAddGodToWar(conq[0], 40);
+    return "Jesus joined your army! Victory is near.";
+}

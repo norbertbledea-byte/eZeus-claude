@@ -18,4 +18,8 @@ private:
     int mCheck = 0;
 };
 
+// "Pray to Jesus": summons him if missing, or sends him with the army on its way.
+// Returns the message to show.
+std::string eJesusPray(eGameBoard& board, const eCityId cid);
+
 #endif // EJESUSCHURCH_H
