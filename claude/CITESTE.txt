@@ -1,0 +1,47 @@
+ZEUS POSEIDON - VARIANTA CLAUDE (salvata 25.12.2026)
+====================================================
+
+Continut
+--------
+joc\Zeus and Poseidon\     Jocul complet (GOG 2.1.4.0) cu:
+                           - patch widescreen zeus-qol (Zeus.exe original, max 2560x1440)
+                           - eZeus 0.8.2-beta (remake modern) in eZeus-0.8.2-beta\
+                           - varianta noastra cu cheaturi: eZeus-0.8.2-beta\Bin\eZeus-cheats4.exe
+                           - grafica lui Jesus + biserica: eZeus-0.8.2-beta\Jesus\
+                           - numbers.txt modificat (rugaciuni 1 min, cal/minut la ranch)
+                           - salvari in eZeus-0.8.2-beta\Save\
+backup_original\           Copia jocului original, neatins (inainte de orice modificare)
+sursa\eZeus\               Codul sursa eZeus cu toate modificarile (git, branch "fireball")
+sursa\jesus_assets\        Programele care deseneaza biserica si pe Jesus (render.py,
+                           render6.py, jesus.py) + imaginile generate
+sursa\build\               Scripturile de compilare (VS2022 BuildTools) + bibliotecile
+                           SDL2 / libnoise folosite
+
+Cum pornesti
+------------
+Copiaza "joc\Zeus and Poseidon" pe disc si porneste
+  eZeus-0.8.2-beta\Bin\eZeus-cheats4.exe
+(daca imaginea e decalata pe ecran lat: Proprietati -> Compatibilitate ->
+ "Override high DPI scaling" = Application). Rezolutia e in settings.txt.
+
+Taste (varianta cu cheaturi)
+----------------------------
+F        minge de foc la mouse (omoara dusmani/monstri, sparge stancile)
+G / Shift+G  alege zeu sau monstru,  H  il cheama la mouse
+J / Shift+J  alege resursa,  K  umple granarele/depozitele (doar ce e permis)
+M        +1.000.000 drahme
+N        muzica pornit/oprit
+F5       nu mai pleaca nimeni din oras
+F6       vin exact atatia imigranti cati muncitori lipsesc (cat incap in case)
+F7       populatie la normal
+F8       cheama-l pe Jesus (protectorul) la mouse
+F9       construieste Biserica lui Jesus 6x6 (2920 drahme + 48 marmura)
+F10      Jesus merge cu armata aflata pe drum (sau butonul "Pray to Jesus" din biserica)
+] / [    viteza joc,  P pauza
+
+Altele
+------
+- Toate sanctuarele se pot construi (fara limita de 4).
+- Orice zeu la care te rogi cat armata e pe drum se alatura razboiului.
+- Reparate: caderea la harta lumii, caderea la cadouri (orichalc),
+  monstrii invizibili (ex. Echidna).
