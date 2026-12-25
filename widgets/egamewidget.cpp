@@ -1,5 +1,10 @@
 #include "egamewidget.h"
 #include "buildings/ejesuschurch.h"
+#include "characters/esettler.h"
+#include "characters/actions/esettleraction.h"
+#include "engine/boardData/eemploymentdata.h"
+#include "engine/boardData/epopulationdata.h"
+#include <cmath>
 #include "gameEvents/eplayerconquesteventbase.h"
 #include <set>
 void eCheatAddGodToWar(const ePlayerConquestEventBase* e, const int s);
@@ -2053,9 +2058,50 @@ bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
         showTip(ePlayerCityTarget(mViewedCityId), "Nobody leaves the city (F7 = normal)");
         return true;
     }
-    if(k == SDL_Scancode::SDL_SCANCODE_F6) {  // many more immigrants
-        gCheatMoreImmigrants = true;
-        showTip(ePlayerCityTarget(mViewedCityId), "More immigrants (need free housing; F7 = normal)");
+    if(k == SDL_Scancode::SDL_SCANCODE_F6) {  // immigrants = exactly the missing workers
+        if(mBoard->editorMode()) return true;
+        mBoard->waitUntilFinished();
+        const auto cid = mViewedCityId;
+        const auto tgt = ePlayerCityTarget(cid);
+        const auto emp = mBoard->employmentData(cid);
+        const auto pop = mBoard->populationData(cid);
+        if(!emp || !pop) return true;
+        const int missing = emp->freeJobVacancies();
+        if(missing <= 0) {
+            showTip(tgt, "No workers are missing");
+            return true;
+        }
+        const int population = pop->population();
+        double frac = population > 0 ? double(emp->employable())/population : 0.4;
+        if(frac < 0.05) frac = 0.4;
+        const int need = int(std::ceil(missing/frac));
+        const int room = pop->vacancies() - pop->settlers();
+        const int n = std::min(need, room);
+        if(n <= 0) {
+            showTip(tgt, std::to_string(missing) + " workers missing, but no free housing: build houses for " +
+                         std::to_string(need) + " people");
+            return true;
+        }
+        const auto tile = mBoard->entryPoint(cid);
+        if(!tile) {
+            showTip(tgt, "This city has no entry point for immigrants");
+            return true;
+        }
+        int left = n;
+        while(left > 0) {
+            const int g = std::min(8, left);
+            left -= g;
+            const auto st = e::make_shared<eSettler>(*mBoard);
+            st->setBothCityIds(cid);
+            st->setVisible(false);
+            st->changeTile(tile);
+            const auto sa = e::make_shared<eSettlerAction>(st.get());
+            sa->setNumberPeople(g);
+            st->setAction(sa);
+        }
+        std::string msg = std::to_string(n) + " immigrants are coming for " + std::to_string(missing) + " missing workers";
+        if(n < need) msg += " (build houses for " + std::to_string(need - n) + " more people)";
+        showTip(tgt, msg);
         return true;
     }
     if(k == SDL_Scancode::SDL_SCANCODE_F7) {  // back to normal
