@@ -1,5 +1,6 @@
 ﻿#include "egamewidget.h"
 #include "characters/actions/egodworshippedaction.h"
+#include "characters/gods/ejesustextures.h"
 
 #include "eterraineditmenu.h"
 
@@ -1332,7 +1333,7 @@ void eGameWidget::paintEvent(ePainter& p) {
                         const int ddstYf = mDY + dstYf;
                         const int ddstX = std::round(ddstXf);
                         const int ddstY = std::round(ddstYf);
-                        const bool jesus = eIsJesus(c.get());
+                        const bool jesus = eIsJesus(c.get()) && !eJesusHasSprites();
                         if(hover) {
                             tex->setColorMod(hr, hg, hb);
                         } else if(jesus) {
