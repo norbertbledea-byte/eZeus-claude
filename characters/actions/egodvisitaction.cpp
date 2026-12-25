@@ -23,7 +23,7 @@ bool eGodVisitAction::decide() {
     switch(mStage) {
     case eGodVisitStage::none:
         mStage = eGodVisitStage::appear;
-        randomPlaceOnBoard();
+        if(!c->tile()) randomPlaceOnBoard(); // summoned gods keep their tile
         if(!c->tile()) {
             c->kill();
         } else {

@@ -1772,9 +1772,226 @@ void eGameWidget::switchPause() {
     updateTipPositions();
 }
 
+#include "missiles/egodmissile.h"
+#include "characters/echaracter.h"
+
+#include "characters/gods/egod.h"
+#include "characters/monsters/emonster.h"
+#include "characters/actions/egodvisitaction.h"
+#include "characters/actions/emonsteraction.h"
+
+// --- Summon (custom): G / Shift+G choose, H summons at the mouse ---
+static int gSummonId = 0;
+static const int gSummonGods = 14;
+static const int gSummonCount = 14 + 17;
+
+static std::string eSummonName(const int id) {
+    if(id < gSummonGods) return eGod::sGodName(static_cast<eGodType>(id));
+    return eMonster::sMonsterName(static_cast<eMonsterType>(id - gSummonGods));
+}
+
+static void eSummonAt(eGameBoard& board, const int id,
+                      eTile* const tile, const eCityId cid) {
+    if(!tile) return;
+    if(id < gSummonGods) {
+        const auto t = static_cast<eGodType>(id);
+        const auto god = eGod::sCreateGod(t, board);
+        god->setOnCityId(cid);
+        god->setCityId(eCityId::neutralFriendly);
+        god->changeTile(tile);
+        const auto a = e::make_shared<eGodVisitAction>(god.get());
+        god->setAction(a);
+        god->setAttitude(eGodAttitude::friendly);
+        a->increment(1);
+    } else {
+        const auto t = static_cast<eMonsterType>(id - gSummonGods);
+        const auto monster = eMonster::sCreateMonster(t, board);
+        board.registerMonster(cid, monster.get());
+        monster->setOnCityId(cid);
+        monster->setCityId(eCityId::neutralAggresive);
+        const auto a = e::make_shared<eMonsterAction>(monster.get());
+        monster->setAction(a);
+        monster->changeTile(tile);
+        a->increment(1);
+    }
+}
+
+#include "buildings/estoragebuilding.h"
+#include "engine/eresourcetype.h"
+#include "engine/boardData/ecityfinances.h"
+
+// --- Resources cheat (custom): J / Shift+J choose, K fills storage, M = +1,000,000 ---
+static int gResId = 0;
+static const eResourceType gResList[] = {
+    eResourceType::allBasic,
+    eResourceType::food,
+    eResourceType::urchin, eResourceType::fish, eResourceType::meat,
+    eResourceType::cheese, eResourceType::carrots, eResourceType::onions,
+    eResourceType::wheat, eResourceType::oranges,
+    eResourceType::grapes, eResourceType::olives, eResourceType::wine,
+    eResourceType::oliveOil, eResourceType::fleece,
+    eResourceType::wood, eResourceType::bronze, eResourceType::marble,
+    eResourceType::armor, eResourceType::sculpture,
+    eResourceType::orichalc, eResourceType::blackMarble
+};
+static const int gResCount = sizeof(gResList)/sizeof(gResList[0]);
+
+static std::string eResName(const int id) {
+    const auto r = gResList[id];
+    if(r == eResourceType::allBasic) return "EVERYTHING";
+    if(r == eResourceType::food) return "ALL FOOD";
+    return eResourceTypeHelpers::typeLongName(r);
+}
+
+// fills every granary / storehouse of the city; returns units added
+static int eFillStorage(eGameBoard& board, const eCityId cid, const eResourceType what) {
+    const auto types = eResourceTypeHelpers::extractResourceTypes(what);
+    const auto blds = board.buildings(cid, [](eBuilding* const b) {
+        return dynamic_cast<eStorageBuilding*>(b) != nullptr;
+    });
+    int total = 0;
+    for(const auto b : blds) {
+        const auto s = static_cast<eStorageBuilding*>(b);
+        bool progress = true;
+        while(progress) {   // round-robin so several resources share the space
+            progress = false;
+            for(const auto t : types) {
+                const int space = s->spaceLeftDontAccept(t);
+                if(space <= 0) continue;
+                const int add = s->add(t, std::min(space, 4));
+                if(add > 0) { total += add; progress = true; }
+            }
+        }
+    }
+    return total;
+}
+
+// --- Fireball (custom): F key strikes the tile under the mouse ---
+// Kills enemy soldiers, monsters and enemy boats, breaks rocks/mountains
+// (stones -> dry land, flattened to the lowest altitude around).
+// Your own buildings and citizens are not touched.
+static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
+    const int r = 2;
+    const auto center = board.tile(cx, cy);
+    if(!center) return;
+    const auto me = board.personPlayer();
+
+    {   // visual: a Zeus bolt falling from the sky
+        const int sx = cx - 4;
+        const int sy = cy - 4;
+        const auto st = board.tile(sx, sy) ? board.tile(sx, sy) : center;
+        const auto m = eMissile::sCreate<eGodMissile>(
+                    board, st->x(), st->y(), 12.,
+                    cx, cy, 0., 2.);
+        if(m) m->setTexture(eCharacterType::zeus,
+                            eCharacterActionType::fight);
+    }
+    eSounds::playFireballHitSound();
+
+    int minAlt = center->altitude();
+    bool anyStone = false;
+    for(int dx = -r - 1; dx <= r + 1; dx++) {
+        for(int dy = -r - 1; dy <= r + 1; dy++) {
+            const auto t = board.tile(cx + dx, cy + dy);
+            if(!t) continue;
+            const bool stone = static_cast<int>(t->terrain() & eTerrain::stones) != 0;
+            if(!stone) minAlt = std::min(minAlt, t->altitude());
+        }
+    }
+    for(int dx = -r; dx <= r; dx++) {
+        for(int dy = -r; dy <= r; dy++) {
+            if(dx*dx + dy*dy > r*r + 1) continue;
+            const auto t = board.tile(cx + dx, cy + dy);
+            if(!t) continue;
+            const auto chars = t->characters();
+            for(const auto& c : chars) {
+                if(!c) continue;
+                const bool enemySoldier = c->isSoldier() && c->playerId() != me;
+                const bool boat = c->type() == eCharacterType::enemyBoat;
+                if(c->isMonster() || enemySoldier || boat) {
+                    c->killWithCorpse();
+                }
+            }
+            const bool stone = static_cast<int>(t->terrain() & eTerrain::stones) != 0;
+            if(stone && !t->underBuilding()) {
+                t->setTerrain(eTerrain::dry);
+                anyStone = true;
+            }
+        }
+    }
+    if(anyStone) {
+        for(int dx = -r; dx <= r; dx++) {
+            for(int dy = -r; dy <= r; dy++) {
+                if(dx*dx + dy*dy > r*r + 1) continue;
+                const auto t = board.tile(cx + dx, cy + dy);
+                if(!t || t->underBuilding()) continue;
+                if(t->altitude() > minAlt) t->setAltitude(minAlt);
+                const auto c = board.boardCityWithId(t->cityId());
+                if(c) c->incTerrainState();
+            }
+        }
+        center->scheduleNeighboursTerrainUpdate(r + 2);
+        board.scheduleTerrainUpdate();
+        eSounds::playEarthquakeSound();
+    }
+}
+
 bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
     if(mLocked) return true;
     const auto k = e.key();
+    if(k == SDL_Scancode::SDL_SCANCODE_J && !mBoard->editorMode()) {
+        const int d = e.shiftPressed() ? -1 : 1;
+        gResId = (gResId + d + gResCount) % gResCount;
+        showTip(ePlayerCityTarget(mViewedCityId),
+                "Fill: " + eResName(gResId) +
+                "   (J/Shift+J = choose, K = fill storage, M = +1,000,000)");
+        return true;
+    }
+    if(k == SDL_Scancode::SDL_SCANCODE_K && !mBoard->editorMode()) {
+        mBoard->waitUntilFinished();
+        const int n = eFillStorage(*mBoard, mViewedCityId, gResList[gResId]);
+        showTip(ePlayerCityTarget(mViewedCityId),
+                eResName(gResId) + ": +" + std::to_string(n) +
+                (n == 0 ? " (no granary/storehouse space)" : ""));
+        return true;
+    }
+    if(k == SDL_Scancode::SDL_SCANCODE_M && !mBoard->editorMode()) {
+        mBoard->waitUntilFinished();
+        const auto pid = mBoard->personPlayer();
+        const int have = mBoard->drachmas(pid);
+        if(have < 2000000000 - 1000000) {
+            mBoard->incDrachmas(pid, 1000000, eFinanceTarget::giftsReceived);
+            showTip(ePlayerCityTarget(mViewedCityId), "+1,000,000 drachmas");
+        } else {
+            showTip(ePlayerCityTarget(mViewedCityId), "Treasury is full (max ~2 billion)");
+        }
+        return true;
+    }
+    if(k == SDL_Scancode::SDL_SCANCODE_G && !mBoard->editorMode()) {
+        const int d = e.shiftPressed() ? -1 : 1;
+        gSummonId = (gSummonId + d + gSummonCount) % gSummonCount;
+        showTip(ePlayerCityTarget(mViewedCityId),
+                "Summon: " + eSummonName(gSummonId) +
+                "   (G/Shift+G = choose, H = summon at mouse)");
+        return true;
+    }
+    if(k == SDL_Scancode::SDL_SCANCODE_H && !mBoard->editorMode()) {
+        const auto t = mBoard->tile(mHoverTX, mHoverTY);
+        if(t) {
+            mBoard->waitUntilFinished();
+            eSummonAt(*mBoard, gSummonId, t, mViewedCityId);
+            showTip(ePlayerCityTarget(mViewedCityId),
+                    eSummonName(gSummonId) + " summoned!");
+        }
+        return true;
+    }
+    if(k == SDL_Scancode::SDL_SCANCODE_F && !mBoard->editorMode()) {
+        if(mHoverTX >= 0 && mHoverTY >= 0) {
+            mBoard->waitUntilFinished();
+            eFireballStrike(*mBoard, mHoverTX, mHoverTY);
+        }
+        return true;
+    }
     if(k == SDL_Scancode::SDL_SCANCODE_KP_PLUS ||
        k == SDL_Scancode::SDL_SCANCODE_RIGHTBRACKET) {
         mSpeedId = std::clamp(mSpeedId + 1, 0, sMaxSpeedId);
