@@ -1,4 +1,5 @@
 #include "egamewidget.h"
+#include <SDL2/SDL_mixer.h>
 
 #include "engine/egameboard.h"
 
@@ -1982,6 +1983,19 @@ static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
 bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
     if(mLocked) return true;
     const auto k = e.key();
+    if(k == SDL_Scancode::SDL_SCANCODE_N) {   // music on/off (sound effects stay)
+        static int sMusicVol = -1;
+        if(sMusicVol < 0) {
+            sMusicVol = Mix_VolumeMusic(-1);
+            Mix_VolumeMusic(0);
+            showTip(ePlayerCityTarget(mViewedCityId), "Music OFF (N = on)");
+        } else {
+            Mix_VolumeMusic(sMusicVol > 0 ? sMusicVol : MIX_MAX_VOLUME);
+            sMusicVol = -1;
+            showTip(ePlayerCityTarget(mViewedCityId), "Music ON (N = off)");
+        }
+        return true;
+    }
     if(k == SDL_Scancode::SDL_SCANCODE_J && !mBoard->editorMode()) {
         const int d = e.shiftPressed() ? -1 : 1;
         gResId = (gResId + d + gResCount) % gResCount;
