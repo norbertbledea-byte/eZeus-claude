@@ -1852,13 +1852,23 @@ static int eFillStorage(eGameBoard& board, const eCityId cid, const eResourceTyp
     int total = 0;
     for(const auto b : blds) {
         const auto s = static_cast<eStorageBuilding*>(b);
+        // only resources this building can hold (granary: food, storehouse: goods)
+        const auto& maxc = s->maxCount();
+        std::vector<eResourceType> ok;
+        for(const auto t : types) {
+            const auto it = maxc.find(t);
+            if(it != maxc.end() && it->second > 0) ok.push_back(t);
+        }
         bool progress = true;
-        while(progress) {   // round-robin so several resources share the space
+        int guard = 0;
+        while(progress && guard++ < 1000) {   // round-robin so several resources share the space
             progress = false;
-            for(const auto t : types) {
-                const int space = s->spaceLeftDontAccept(t);
+            for(const auto t : ok) {
+                int space = 0;
+                try { space = s->spaceLeftDontAccept(t); }
+                catch(...) { space = 0; }
                 if(space <= 0) continue;
-                const int add = s->add(t, std::min(space, 4));
+                const int add = s->addNotAccept(t, std::min(space, 4));
                 if(add > 0) { total += add; progress = true; }
             }
         }
