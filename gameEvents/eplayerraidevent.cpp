@@ -9,6 +9,8 @@
 
 #include <algorithm>
 
+int eCheatGodWarBonus(const ePlayerConquestEventBase* e);
+
 ePlayerRaidEvent::ePlayerRaidEvent(
         const eCityId cid,
         const eGameEventBranch branch,
@@ -34,7 +36,7 @@ void ePlayerRaidEvent::trigger() {
     if(!board) return;
 
     const int enemyStr = mCity->troops();
-    const int str = mForces.strength();
+    const int str = mForces.strength() + eCheatGodWarBonus(this);
 
     const double killFrac = std::clamp(0.5*enemyStr/str, 0., 1.);
     mForces.kill(killFrac);

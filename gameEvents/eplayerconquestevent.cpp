@@ -43,6 +43,9 @@ void ePlayerConquestEvent::initialize(
     }
 }
 
+
+int eCheatGodWarBonus(const ePlayerConquestEventBase* e);
+
 void ePlayerConquestEvent::trigger() {
     const auto board = gameBoard();
     if(!board) return;
@@ -55,7 +58,7 @@ void ePlayerConquestEvent::trigger() {
     if(c) {
     } else {
         const int enemyStr = mCity->troops();
-        const int playerStr = mForces.strength();
+        const int playerStr = mForces.strength() + eCheatGodWarBonus(this);
         const bool unbeatable = mCity->militaryStrength() == 6;
 
         {

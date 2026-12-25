@@ -38,6 +38,8 @@
 
 #include <algorithm>
 
+void eCheatAddGodToWar(const ePlayerConquestEventBase* e, const int s);
+
 eSanctuary::eSanctuary(eGameBoard& board,
                        const eBuildingType type,
                        const int sw, const int sh,
@@ -477,6 +479,18 @@ bool eSanctuary::askForHelp(eHelpDenialReason& reason) {
     auto& board = getBoard();
     const auto type = godType();
     const auto cid = cityId();
+    if(type != eGodType::ares) { // cheat: every god can join your army
+        const auto pid = board.cityIdToPlayerId(cid);
+        const auto& cs = board.conquests(pid);
+        if(!cs.empty()) {
+            eCheatAddGodToWar(cs[0], 8);
+            mHelpTimer = 0;
+            mAskedForHelp = false;
+            board.showTip(ePlayerCityTarget(cid),
+                          eGod::sGodName(type) + " joined your army!");
+            return true;
+        }
+    }
     bool r = false;
     switch(type) {
     case eGodType::aphrodite: {
