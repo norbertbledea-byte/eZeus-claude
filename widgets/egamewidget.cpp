@@ -1847,7 +1847,9 @@ static std::string eResName(const int id) {
 static int eFillStorage(eGameBoard& board, const eCityId cid, const eResourceType what) {
     const auto types = eResourceTypeHelpers::extractResourceTypes(what);
     const auto blds = board.buildings(cid, [](eBuilding* const b) {
-        return dynamic_cast<eStorageBuilding*>(b) != nullptr;
+        const auto t = b->type();
+        return (t == eBuildingType::granary || t == eBuildingType::warehouse) &&
+               dynamic_cast<eStorageBuilding*>(b) != nullptr;
     });
     int total = 0;
     for(const auto b : blds) {
@@ -1856,6 +1858,7 @@ static int eFillStorage(eGameBoard& board, const eCityId cid, const eResourceTyp
         const auto& maxc = s->maxCount();
         std::vector<eResourceType> ok;
         for(const auto t : types) {
+            if(!s->accepts(t)) continue;   // respect the player's "accept" orders
             const auto it = maxc.find(t);
             if(it != maxc.end() && it->second > 0) ok.push_back(t);
         }
@@ -1865,10 +1868,10 @@ static int eFillStorage(eGameBoard& board, const eCityId cid, const eResourceTyp
             progress = false;
             for(const auto t : ok) {
                 int space = 0;
-                try { space = s->spaceLeftDontAccept(t); }
+                try { space = s->spaceLeft(t); }   // honours accept + per-resource limits
                 catch(...) { space = 0; }
                 if(space <= 0) continue;
-                const int add = s->addNotAccept(t, std::min(space, 4));
+                const int add = s->add(t, std::min(space, 4));
                 if(add > 0) { total += add; progress = true; }
             }
         }
@@ -1992,7 +1995,7 @@ bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
         const int n = eFillStorage(*mBoard, mViewedCityId, gResList[gResId]);
         showTip(ePlayerCityTarget(mViewedCityId),
                 eResName(gResId) + ": +" + std::to_string(n) +
-                (n == 0 ? " (no granary/storehouse space)" : ""));
+                (n == 0 ? " (nothing allowed / no space in granaries & storehouses)" : ""));
         return true;
     }
     if(k == SDL_Scancode::SDL_SCANCODE_M && !mBoard->editorMode()) {
