@@ -226,6 +226,7 @@ void eBoardPlayer::giftAllies() {
         if(!city) break;
         const auto tryGift = [&](const eResourceType type) {
             const int giftSize = eGiftHelpers::giftCount(type);
+            if(giftSize <= 0) return false; // crash fix: resource cannot be gifted
             const int waiting = c->waitingCount(type);
             if(waiting < giftSize) return false;
             const int space = c->spaceForResource(type);

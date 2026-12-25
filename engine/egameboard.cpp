@@ -940,7 +940,8 @@ void eGameBoard::giftToReceived(const stdsptr<eWorldCity>& c,
     ed.fResourceType = type;
     ed.fResourceCount = count;
     if(a) {
-        const int mult = count/eGiftHelpers::giftCount(type);
+        const int gc = eGiftHelpers::giftCount(type); // crash fix: some resources have gift size 0
+        const int mult = gc > 0 ? std::max(1, count/gc) : 1;
         const bool b = c->buys(type);
         const bool s = c->sells(type);
         if(type == eResourceType::drachmas) {
