@@ -1870,9 +1870,21 @@ static int eFillStorage(eGameBoard& board, const eCityId cid, const eResourceTyp
 // Kills enemy soldiers, monsters and enemy boats, breaks rocks/mountains
 // (stones -> dry land, flattened to the lowest altitude around).
 // Your own buildings and citizens are not touched.
+static FILE* eFbLog() {
+    static FILE* f = fopen("fireball_log.txt", "a");
+    return f;
+}
+
 static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
     const int r = 2;
     const auto center = board.tile(cx, cy);
+    if(const auto f = eFbLog()) {
+        fprintf(f, "F at %d,%d tile=%p", cx, cy, (void*)center);
+        if(center) fprintf(f, " terr=%d alt=%d bld=%p",
+                           static_cast<int>(center->terrain()),
+                           center->altitude(), (void*)center->underBuilding());
+        fprintf(f, "\n"); fflush(f);
+    }
     if(!center) return;
     const auto me = board.personPlayer();
 
@@ -1933,6 +1945,19 @@ static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
             }
         }
     }
+    if(const auto f = eFbLog()) {
+        fprintf(f, "  minAlt=%d changed=%d\n", minAlt, (int)changed);
+        for(int dy = -3; dy <= 3; dy++) {
+            fprintf(f, "  ");
+            for(int dx = -3; dx <= 3; dx++) {
+                const auto t = board.tile(cx + dx, cy + dy);
+                if(t) fprintf(f, "[%5d a%2d]", static_cast<int>(t->terrain()), t->altitude());
+                else fprintf(f, "[  null   ]");
+            }
+            fprintf(f, "\n");
+        }
+        fflush(f);
+    }
     if(changed) {
         const auto c = board.boardCityWithId(center->cityId());
         if(c) c->incTerrainState();
@@ -1943,6 +1968,10 @@ static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
 }
 
 bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
+    if(const auto f = eFbLog()) {
+        fprintf(f, "key %d locked=%d\n", (int)e.key(), (int)mLocked);
+        fflush(f);
+    }
     if(mLocked) return true;
     const auto k = e.key();
     if(k == SDL_Scancode::SDL_SCANCODE_J && !mBoard->editorMode()) {
@@ -1991,8 +2020,14 @@ bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
         }
         return true;
     }
+    if(k == SDL_Scancode::SDL_SCANCODE_F) {
+        if(const auto f = eFbLog()) {
+            fprintf(f, "key F editor=%d hover=%d,%d\n", (int)mBoard->editorMode(), mHoverTX, mHoverTY);
+            fflush(f);
+        }
+    }
     if(k == SDL_Scancode::SDL_SCANCODE_F && !mBoard->editorMode()) {
-        if(mHoverTX >= 0 && mHoverTY >= 0) {
+        if(mBoard->tile(mHoverTX, mHoverTY)) {
             mBoard->waitUntilFinished();
             eFireballStrike(*mBoard, mHoverTX, mHoverTY);
         }
