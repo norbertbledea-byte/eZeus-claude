@@ -6,6 +6,8 @@
 
 #include <algorithm>
 
+bool gCheatMoreImmigrants = false; // cheat (F6/F7): fast immigration, ignore limits
+
 eEntryPoint::eEntryPoint(const int id,
                          eTile* const tile,
                          eGameBoard& board) :
@@ -17,7 +19,8 @@ void eEntryPoint::incTime(const int by) {
     const auto tile = this->tile();
     const auto cid = tile->cityId();
     const int pop = board.popularity(cid);
-    setSpawnPeriod(500*(115 - pop)/15);
+    if(gCheatMoreImmigrants) setSpawnPeriod(40);
+    else setSpawnPeriod(500*(115 - pop)/15);
     eSpawner::incTime(by);
 }
 
@@ -27,7 +30,8 @@ void eEntryPoint::spawn(eTile* const tile) {
     const auto& ivs = board.invasionHandlers(cid);
     if(!ivs.empty()) return;
     const auto limit = board.immigrationLimit(cid);
-    if(limit != eImmigrationLimitedBy::none &&
+    if(!gCheatMoreImmigrants &&
+       limit != eImmigrationLimitedBy::none &&
        limit != eImmigrationLimitedBy::lackOfVacancies) {
         return;
     }

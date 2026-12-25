@@ -1845,6 +1845,9 @@ static std::string eResName(const int id) {
 }
 
 // fills every granary / storehouse of the city; returns units added
+extern bool gCheatNoLeave;         // buildings/ehousebase.cpp
+extern bool gCheatMoreImmigrants;  // spawners/eentrypoint.cpp
+
 static int eFillStorage(eGameBoard& board, const eCityId cid, const eResourceType what) {
     const auto types = eResourceTypeHelpers::extractResourceTypes(what);
     const auto blds = board.buildings(cid, [](eBuilding* const b) {
@@ -1983,6 +1986,22 @@ static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
 bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
     if(mLocked) return true;
     const auto k = e.key();
+    if(k == SDL_Scancode::SDL_SCANCODE_F5) {  // nobody leaves the city
+        gCheatNoLeave = true;
+        showTip(ePlayerCityTarget(mViewedCityId), "Nobody leaves the city (F7 = normal)");
+        return true;
+    }
+    if(k == SDL_Scancode::SDL_SCANCODE_F6) {  // many more immigrants
+        gCheatMoreImmigrants = true;
+        showTip(ePlayerCityTarget(mViewedCityId), "More immigrants (need free housing; F7 = normal)");
+        return true;
+    }
+    if(k == SDL_Scancode::SDL_SCANCODE_F7) {  // back to normal
+        gCheatNoLeave = false;
+        gCheatMoreImmigrants = false;
+        showTip(ePlayerCityTarget(mViewedCityId), "Population: normal");
+        return true;
+    }
     if(k == SDL_Scancode::SDL_SCANCODE_N) {   // music on/off (sound effects stay)
         static int sMusicVol = -1;
         if(sMusicVol < 0) {

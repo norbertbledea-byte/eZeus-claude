@@ -69,7 +69,10 @@ int eHouseBase::moveIn(int c) {
     return c;
 }
 
+bool gCheatNoLeave = false; // cheat (F5/F7): residents never emigrate
+
 void eHouseBase::leave() {
+    if(gCheatNoLeave) return;
     if(mPeople <= 0) return;
     auto& board = getBoard();
     auto& popData = eHouseBase::popData();
