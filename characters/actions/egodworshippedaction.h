@@ -19,6 +19,10 @@ public:
     void write(eWriteStream& dst) const override;
 
     void lookForMonster();
+
+    // cheat: permanent protector ("Jesus") - never leaves, hunts everything, always wins
+    void setPermanent(const bool p) { mPermanent = p; }
+    bool permanent() const { return mPermanent; }
 private:
     void defendCity();
     void lookForMonsterFight();
@@ -31,7 +35,11 @@ private:
     int mLookForSoldierAttack = 0;
     int mLookForCityDefense = 0;
     int mLookForMonster = 0;
+    bool mPermanent = false;
 };
+
+// cheat helper: is this character the permanent protector?
+bool eIsJesus(const eCharacter* const c);
 
 class eGWA_huntMonsterFinish : public eCharActFunc {
 public:

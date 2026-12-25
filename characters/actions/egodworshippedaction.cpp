@@ -9,14 +9,20 @@
 eGodWorshippedAction::eGodWorshippedAction(eCharacter* const c) :
     eGodAction(c, eCharActionType::godWorshippedAction) {}
 
+bool eIsJesus(const eCharacter* const c) {
+    if(!c || c->type() != eCharacterType::zeus) return false;
+    const auto a = dynamic_cast<eGodWorshippedAction*>(c->action());
+    return a && a->permanent();
+}
+
 void eGodWorshippedAction::increment(const int by) {
     const int blessPeriod = eNumbers::sGodWorshippedBlessPeriod;
     const int blessRange = eNumbers::sGodWorshippedBlessRange;
     const bool r = lookForTargetedBlessCurse(by, mLookForBless,
                                              blessPeriod, blessRange, 1);
     if(!r) {
-        const int attackPeriod = eNumbers::sGodWorshippedSoldierAttackPeriod;
-        const int attackRange = eNumbers::sGodWorshippedSoldierAttackRange;
+        const int attackPeriod = mPermanent ? 400 : eNumbers::sGodWorshippedSoldierAttackPeriod;
+        const int attackRange = mPermanent ? 20 : eNumbers::sGodWorshippedSoldierAttackRange;
         const bool r = lookForSoldierAttack(by, mLookForSoldierAttack,
                                             attackPeriod, attackRange);
         if(!r) {
@@ -24,15 +30,15 @@ void eGodWorshippedAction::increment(const int by) {
                mStage != eGodWorshippedStage::huntMonster &&
                mStage != eGodWorshippedStage::fightMonster) {
                 const auto t = type();
-                if(t == eGodType::apollo) {
-                    const int lookForMonsterCheck = 10000;
+                if(t == eGodType::apollo || mPermanent) {
+                    const int lookForMonsterCheck = mPermanent ? 1000 : 10000;
                     mLookForMonster += by;
                     if(mLookForMonster > lookForMonsterCheck) {
                         mLookForMonster -= lookForMonsterCheck;
                         lookForMonster();
                     }
                 }
-                const int lookForCityDefenseCheck = 5000;
+                const int lookForCityDefenseCheck = mPermanent ? 500 : 5000;
                 mLookForCityDefense += by;
                 if(mLookForCityDefense > lookForCityDefenseCheck) {
                     mLookForCityDefense -= lookForCityDefenseCheck;
@@ -86,6 +92,11 @@ bool eGodWorshippedAction::decide() {
         else moveAround();
     }   break;
     case eGodWorshippedStage::patrol2:
+        if(mPermanent) { // the protector never leaves the city
+            mStage = eGodWorshippedStage::goTo1;
+            goToTarget();
+            break;
+        }
         mStage = eGodWorshippedStage::disappear;
         disappear();
         break;
@@ -107,7 +118,10 @@ void eGodWorshippedAction::lookForMonster() {
 
 void eGodWorshippedAction::read(eReadStream& src) {
     eGodAction::read(src);
-    src >> mStage;
+    int st;
+    src >> st; // stage, +1000 marks the permanent protector (save-compatible)
+    mPermanent = st >= 1000;
+    mStage = static_cast<eGodWorshippedStage>(st % 1000);
     src >> mLookForBless;
     src >> mLookForSoldierAttack;
     src >> mLookForCityDefense;
@@ -116,7 +130,7 @@ void eGodWorshippedAction::read(eReadStream& src) {
 
 void eGodWorshippedAction::write(eWriteStream& dst) const {
     eGodAction::write(dst);
-    dst << mStage;
+    dst << (static_cast<int>(mStage) + (mPermanent ? 1000 : 0));
     dst << mLookForBless;
     dst << mLookForSoldierAttack;
     dst << mLookForCityDefense;

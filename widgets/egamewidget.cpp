@@ -1,4 +1,5 @@
 #include "egamewidget.h"
+#include "characters/actions/egodworshippedaction.h"
 #include <SDL2/SDL_mixer.h>
 
 #include "engine/egameboard.h"
@@ -1986,6 +1987,33 @@ static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
 bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
     if(mLocked) return true;
     const auto k = e.key();
+    if(k == SDL_Scancode::SDL_SCANCODE_F8) {  // summon the permanent protector (once)
+        if(mBoard->editorMode()) return true;
+        mBoard->waitUntilFinished();
+        const auto cid = mViewedCityId;
+        for(const auto ch : mBoard->characters()) {
+            if(eIsJesus(ch) && !ch->dead() && ch->onCityId() == cid) {
+                showTip(ePlayerCityTarget(cid), "Jesus already protects this city");
+                return true;
+            }
+        }
+        const auto tile = mBoard->tile(mHoverTX, mHoverTY);
+        if(!tile) {
+            showTip(ePlayerCityTarget(cid), "Point the mouse at a road in your city, then press F8");
+            return true;
+        }
+        const auto god = eGod::sCreateGod(eGodType::zeus, *mBoard);
+        god->setBothCityIds(cid);
+        god->setAttitude(eGodAttitude::worshipped);
+        god->changeTile(tile);
+        const auto a = e::make_shared<eGodWorshippedAction>(god.get());
+        a->setPermanent(true);
+        god->setAction(a);
+        a->increment(1);
+        eSounds::playFireballHitSound();
+        showTip(ePlayerCityTarget(cid), "Jesus has come to protect your city!");
+        return true;
+    }
     if(k == SDL_Scancode::SDL_SCANCODE_F5) {  // nobody leaves the city
         gCheatNoLeave = true;
         showTip(ePlayerCityTarget(mViewedCityId), "Nobody leaves the city (F7 = normal)");

@@ -1,4 +1,5 @@
 #include "echaracterinfowidget.h"
+#include "characters/actions/egodworshippedaction.h"
 
 #include "characters/ecarttransporter.h"
 #include "characters/actions/ecarttransporteraction.h"
@@ -1609,7 +1610,7 @@ void eCharacterInfoWidget::initialize(const std::vector<eCharacter*> chars) {
     mTextWidget->setWidth(remW);
 
     const int seedId = c->seedId();
-    const auto name = gCharName(type, seedId);
+    const auto name = eIsJesus(c) ? std::string("Jesus") : gCharName(type, seedId);
 
     mNameLabel = new eLabel(name, window());
     mNameLabel->setWrapWidth(remW);
@@ -1668,7 +1669,7 @@ void eCharacterInfoWidget::setCharacter(eCharacter * const c) {
     mPortraitLabel->fitContent();
 
     const int seedId = c->seedId();
-    const auto name = gCharName(type, seedId);
+    const auto name = eIsJesus(c) ? std::string("Jesus") : gCharName(type, seedId);
     mNameLabel->setText(name);
     mNameLabel->fitContent();
 

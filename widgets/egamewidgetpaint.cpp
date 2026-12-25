@@ -1,4 +1,5 @@
 ﻿#include "egamewidget.h"
+#include "characters/actions/egodworshippedaction.h"
 
 #include "eterraineditmenu.h"
 
@@ -1331,11 +1332,14 @@ void eGameWidget::paintEvent(ePainter& p) {
                         const int ddstYf = mDY + dstYf;
                         const int ddstX = std::round(ddstXf);
                         const int ddstY = std::round(ddstYf);
+                        const bool jesus = eIsJesus(c.get());
                         if(hover) {
                             tex->setColorMod(hr, hg, hb);
+                        } else if(jesus) {
+                            tex->setColorMod(255, 235, 150); // golden robe
                         }
                         tex->render(r, ddstX, ddstY, false);
-                        if(hover) {
+                        if(hover || jesus) {
                             tex->clearColorMod();
                         }
                     }

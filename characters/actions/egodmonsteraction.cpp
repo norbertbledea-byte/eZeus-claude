@@ -1,4 +1,5 @@
 #include "egodmonsteraction.h"
+#include "characters/actions/egodworshippedaction.h"
 
 #include "ewaitaction.h"
 #include "emovearoundaction.h"
@@ -353,10 +354,13 @@ bool eGodMonsterAction::lookForGodAttack(const int dtime, int& time,
                 const stdptr<eGodMonsterAction> g2Aptr(otherAction);
                 const auto g1t = g1ptr->type();
                 const auto g2t = g2ptr->type();
-                const auto wt = eGod::sFightWinner(g1t, g2t);
-                const auto lt = g1t == wt ? g2t : g1t;
-                const auto winnerA = g1t == wt ? g1Aptr : g2Aptr;
-                const auto loserA = g1t == wt ? g2Aptr : g1Aptr;
+                auto wt = eGod::sFightWinner(g1t, g2t);
+                bool g1wins = g1t == wt;
+                if(eIsJesus(thisGod)) { g1wins = true; wt = g1t; }
+                else if(eIsJesus(otherGod)) { g1wins = false; wt = g2t; }
+                const auto lt = g1wins ? g2t : g1t;
+                const auto winnerA = g1wins ? g1Aptr : g2Aptr;
+                const auto loserA = g1wins ? g2Aptr : g1Aptr;
                 auto& board = thisGod->getBoard();
                 const auto finishA = std::make_shared<eGAA_fightFinish>(
                                          board, winnerA, loserA, wt, lt);
