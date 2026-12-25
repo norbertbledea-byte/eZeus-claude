@@ -6,12 +6,16 @@
 #include "etilehelper.h"
 #include "characters/actions/egodworshippedaction.h"
 
-eJesusChurch::eJesusChurch(eGameBoard& board, const eCityId cid) :
-    eBuilding(board, eBuildingType::jesusChurch, 4, 4, cid) {}
+eJesusChurch::eJesusChurch(eGameBoard& board, const eCityId cid, const bool big) :
+    eBuilding(board, big ? eBuildingType::jesusChurchBig : eBuildingType::jesusChurch,
+              big ? 6 : 4, big ? 6 : 4, cid) {}
 
 std::shared_ptr<eTexture> eJesusChurch::getTexture(const eTileSize size) const {
-    static std::shared_ptr<eTexture> sTexs[4];
-    static bool sTried[4] = {false, false, false, false};
+    static std::shared_ptr<eTexture> sTexsAll[2][4];
+    static bool sTriedAll[2][4] = {{false, false, false, false}, {false, false, false, false}};
+    const int big = type() == eBuildingType::jesusChurchBig ? 1 : 0;
+    auto& sTexs = sTexsAll[big];
+    auto& sTried = sTriedAll[big];
     const int id = static_cast<int>(size);
     if(id < 0 || id > 3) return nullptr;
     if(!sTried[id]) {
@@ -20,7 +24,7 @@ std::shared_ptr<eTexture> eJesusChurch::getTexture(const eTileSize size) const {
         const auto& texs = eGameTextures::buildings();
         if(id < static_cast<int>(texs.size())) {
             const auto r = texs[id].fRenderer;
-            const auto path = eGameDir::exeDir() + "../Jesus/church_" + names[id] + ".png";
+            const auto path = eGameDir::exeDir() + (big ? "../Jesus/church6_" : "../Jesus/church_") + names[id] + ".png";
             const auto t = std::make_shared<eTexture>();
             if(t->load(r, path)) sTexs[id] = t;
         }

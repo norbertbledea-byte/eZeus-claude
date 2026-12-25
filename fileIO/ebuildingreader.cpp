@@ -683,7 +683,10 @@ stdsptr<eBuilding> eBuildingReader::sRead(
         b = e::make_shared<eHippodromePiece>(board, cid);
     } break;
     case eBuildingType::jesusChurch: {
-        b = e::make_shared<eJesusChurch>(board, cid);
+        b = e::make_shared<eJesusChurch>(board, cid, false);
+    } break;
+    case eBuildingType::jesusChurchBig: {
+        b = e::make_shared<eJesusChurch>(board, cid, true);
     } break;
 
     case eBuildingType::none:

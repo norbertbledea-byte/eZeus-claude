@@ -357,6 +357,7 @@ int costBase(const eBuildingType type) {
     case eBuildingType::crosswalk:
         return 25;
     case eBuildingType::jesusChurch:
+    case eBuildingType::jesusChurchBig:
         return 2920;
     }
     return 0;

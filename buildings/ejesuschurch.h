@@ -7,7 +7,7 @@
 // "Jesus" alive in its city: if he is missing, the church brings him back.
 class eJesusChurch : public eBuilding {
 public:
-    eJesusChurch(eGameBoard& board, const eCityId cid);
+    eJesusChurch(eGameBoard& board, const eCityId cid, const bool big = true);
 
     std::shared_ptr<eTexture> getTexture(const eTileSize size) const override;
     void timeChanged(const int by) override;

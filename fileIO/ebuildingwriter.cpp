@@ -410,6 +410,7 @@ void eBuildingWriter::sWrite(const eBuilding* const b,
 
     case eBuildingType::hippodromePiece:
     case eBuildingType::jesusChurch:
+    case eBuildingType::jesusChurchBig:
         break;
 
     case eBuildingType::none:

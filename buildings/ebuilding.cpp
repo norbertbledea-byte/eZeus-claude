@@ -232,6 +232,7 @@ int eBuilding::sInitialMarbleCost(const eBuildingType bt) {
     switch(bt) {
     case eBuildingType::templeZeus:
     case eBuildingType::jesusChurch:
+    case eBuildingType::jesusChurchBig:
         return 48;
     case eBuildingType::templePoseidon:
         return 37;
@@ -302,7 +303,8 @@ std::string eBuilding::sNameForBuilding(eBuilding* const b) {
 }
 
 std::string eBuilding::sNameForBuilding(const eBuildingType type) {
-    if(type == eBuildingType::jesusChurch) return "Church of Jesus";
+    if(type == eBuildingType::jesusChurch ||
+       type == eBuildingType::jesusChurchBig) return "Church of Jesus";
     int group = 28;
     int string = -1;
     switch(type) {

@@ -2013,7 +2013,8 @@ bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
         const auto pid = mBoard->cityIdToPlayerId(cid);
         const auto ppid = mBoard->personPlayer();
         const auto tgt = ePlayerCityTarget(cid);
-        if(!mBoard->buildings(cid, eBuildingType::jesusChurch).empty()) {
+        if(!mBoard->buildings(cid, eBuildingType::jesusChurch).empty() ||
+           !mBoard->buildings(cid, eBuildingType::jesusChurchBig).empty()) {
             showTip(tgt, "This city already has a Church of Jesus");
             return true;
         }
@@ -2027,10 +2028,10 @@ bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
             showTip(tgt, "The church needs " + std::to_string(marble) + " marble in storage");
             return true;
         }
-        const bool r = mBoard->build(mHoverTX, mHoverTY, 4, 4, cid, pid, false,
-                  [this, cid]() { return e::make_shared<eJesusChurch>(*mBoard, cid); });
+        const bool r = mBoard->build(mHoverTX, mHoverTY, 6, 6, cid, pid, false,
+                  [this, cid]() { return e::make_shared<eJesusChurch>(*mBoard, cid, true); });
         if(!r) {
-            showTip(tgt, "Not enough free flat land here (church needs 4x4)");
+            showTip(tgt, "Not enough free flat land here (church needs 6x6)");
             return true;
         }
         mBoard->incDrachmas(ppid, -cost, eFinanceTarget::construction);

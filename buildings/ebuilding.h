@@ -249,7 +249,8 @@ enum class eBuildingType {
     hippodromePiece,
     crosswalk,
 
-    jesusChurch // cheat: custom building, appended to keep save compatibility
+    jesusChurch, // cheat: custom building, appended to keep save compatibility
+    jesusChurchBig // cheat: 6x6 version
 };
 
 struct eTextureSpace {
