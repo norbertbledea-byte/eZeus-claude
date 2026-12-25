@@ -173,7 +173,9 @@ eInfoWidget* eGameWidget::openInfoWidget(eBuilding* const b) {
             const auto board = mBoard;
             const auto cid = jc->cityId();
             pb->setPressAction([board, cid, reason, cw, pad]() {
-                reason->setText(eJesusPray(*board, cid));
+                const auto msg = eJesusPray(*board, cid);
+                reason->setText(msg);
+                board->showTip(ePlayerCityTarget(cid), msg);
                 reason->setLightFontColor();
                 reason->fitContent();
                 cw->stackVertically(pad);
