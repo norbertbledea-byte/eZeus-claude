@@ -167,6 +167,12 @@ std::vector<eMapArmy> getArmies(eGameBoard& board) {
         army.fReason = eArmyReason::conquest;
     }
 
+    // crash fix: drop armies whose cities could not be resolved (null deref in updateWidgets)
+    result.erase(std::remove_if(result.begin(), result.end(),
+                                [](const eMapArmy& a) {
+        return !a.fOrigin || !a.fTravelFrom || !a.fTravelTo;
+    }), result.end());
+
     return result;
 }
 
