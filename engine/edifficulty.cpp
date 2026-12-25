@@ -356,7 +356,10 @@ int costBase(const eBuildingType type) {
         return 30;
     case eBuildingType::crosswalk:
         return 25;
+    case eBuildingType::jesusChurch:
+        return 2920;
     }
+    return 0;
 }
 
 double costMultiplier(const eDifficulty diff) {

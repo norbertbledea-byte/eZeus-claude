@@ -247,7 +247,9 @@ enum class eBuildingType {
     pyramidMuseum,
 
     hippodromePiece,
-    crosswalk
+    crosswalk,
+
+    jesusChurch // cheat: custom building, appended to keep save compatibility
 };
 
 struct eTextureSpace {

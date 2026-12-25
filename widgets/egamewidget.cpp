@@ -1,4 +1,5 @@
 #include "egamewidget.h"
+#include "buildings/ejesuschurch.h"
 #include "characters/actions/egodworshippedaction.h"
 #include <SDL2/SDL_mixer.h>
 
@@ -1991,27 +1992,50 @@ bool eGameWidget::keyPressEvent(const eKeyPressEvent& e) {
         if(mBoard->editorMode()) return true;
         mBoard->waitUntilFinished();
         const auto cid = mViewedCityId;
-        for(const auto ch : mBoard->characters()) {
-            if(eIsJesus(ch) && !ch->dead() && ch->onCityId() == cid) {
-                showTip(ePlayerCityTarget(cid), "Jesus already protects this city");
-                return true;
-            }
+        if(eJesusExists(*mBoard, cid)) {
+            showTip(ePlayerCityTarget(cid), "Jesus already protects this city");
+            return true;
         }
         const auto tile = mBoard->tile(mHoverTX, mHoverTY);
         if(!tile) {
             showTip(ePlayerCityTarget(cid), "Point the mouse at a road in your city, then press F8");
             return true;
         }
-        const auto god = eGod::sCreateGod(eGodType::zeus, *mBoard);
-        god->setBothCityIds(cid);
-        god->setAttitude(eGodAttitude::worshipped);
-        god->changeTile(tile);
-        const auto a = e::make_shared<eGodWorshippedAction>(god.get());
-        a->setPermanent(true);
-        god->setAction(a);
-        a->increment(1);
+        eSpawnJesus(*mBoard, cid, tile);
         eSounds::playFireballHitSound();
         showTip(ePlayerCityTarget(cid), "Jesus has come to protect your city!");
+        return true;
+    }
+    if(k == SDL_Scancode::SDL_SCANCODE_F9) {  // build the Church of Jesus (4x4) at the mouse
+        if(mBoard->editorMode()) return true;
+        mBoard->waitUntilFinished();
+        const auto cid = mViewedCityId;
+        const auto pid = mBoard->cityIdToPlayerId(cid);
+        const auto ppid = mBoard->personPlayer();
+        const auto tgt = ePlayerCityTarget(cid);
+        if(!mBoard->buildings(cid, eBuildingType::jesusChurch).empty()) {
+            showTip(tgt, "This city already has a Church of Jesus");
+            return true;
+        }
+        const int cost = eJesusChurch::sDrachmaCost;
+        const int marble = eJesusChurch::sMarbleCost;
+        if(mBoard->drachmas(ppid) < cost) {
+            showTip(tgt, "The church costs " + std::to_string(cost) + " drachmas");
+            return true;
+        }
+        if(mBoard->resourceCount(cid, eResourceType::marble) < marble) {
+            showTip(tgt, "The church needs " + std::to_string(marble) + " marble in storage");
+            return true;
+        }
+        const bool r = mBoard->build(mHoverTX, mHoverTY, 4, 4, cid, pid, false,
+                  [this, cid]() { return e::make_shared<eJesusChurch>(*mBoard, cid); });
+        if(!r) {
+            showTip(tgt, "Not enough free flat land here (church needs 4x4)");
+            return true;
+        }
+        mBoard->incDrachmas(ppid, -cost, eFinanceTarget::construction);
+        mBoard->takeResource(cid, eResourceType::marble, marble);
+        showTip(tgt, "The Church of Jesus has been built!");
         return true;
     }
     if(k == SDL_Scancode::SDL_SCANCODE_F5) {  // nobody leaves the city

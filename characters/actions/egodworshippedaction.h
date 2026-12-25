@@ -40,6 +40,8 @@ private:
 
 // cheat helper: is this character the permanent protector?
 bool eIsJesus(const eCharacter* const c);
+bool eJesusExists(eGameBoard& board, const eCityId cid);
+eCharacter* eSpawnJesus(eGameBoard& board, const eCityId cid, eTile* const tile);
 
 class eGWA_huntMonsterFinish : public eCharActFunc {
 public:

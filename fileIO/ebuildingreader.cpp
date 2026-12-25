@@ -1,6 +1,7 @@
 #include "ebuildingreader.h"
 
 #include "buildings/allbuildings.h"
+#include "buildings/ejesuschurch.h"
 #include "engine/egameboard.h"
 
 template <typename T>
@@ -680,6 +681,9 @@ stdsptr<eBuilding> eBuildingReader::sRead(
 
     case eBuildingType::hippodromePiece: {
         b = e::make_shared<eHippodromePiece>(board, cid);
+    } break;
+    case eBuildingType::jesusChurch: {
+        b = e::make_shared<eJesusChurch>(board, cid);
     } break;
 
     case eBuildingType::none:

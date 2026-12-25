@@ -15,6 +15,28 @@ bool eIsJesus(const eCharacter* const c) {
     return a && a->permanent();
 }
 
+bool eJesusExists(eGameBoard& board, const eCityId cid) {
+    for(const auto ch : board.characters()) {
+        if(!ch || ch->dead()) continue;
+        if(ch->onCityId() != cid) continue;
+        if(eIsJesus(ch)) return true;
+    }
+    return false;
+}
+
+eCharacter* eSpawnJesus(eGameBoard& board, const eCityId cid, eTile* const tile) {
+    if(!tile) return nullptr;
+    const auto god = eGod::sCreateGod(eGodType::zeus, board);
+    god->setBothCityIds(cid);
+    god->setAttitude(eGodAttitude::worshipped);
+    god->changeTile(tile);
+    const auto a = e::make_shared<eGodWorshippedAction>(god.get());
+    a->setPermanent(true);
+    god->setAction(a);
+    a->increment(1);
+    return god.get();
+}
+
 void eGodWorshippedAction::increment(const int by) {
     const int blessPeriod = eNumbers::sGodWorshippedBlessPeriod;
     const int blessRange = eNumbers::sGodWorshippedBlessRange;
