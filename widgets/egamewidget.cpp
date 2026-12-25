@@ -1876,28 +1876,38 @@ static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
     if(!center) return;
     const auto me = board.personPlayer();
 
-    {   // visual: a Zeus bolt falling from the sky
-        const int sx = cx - 4;
-        const int sy = cy - 4;
-        const auto st = board.tile(sx, sy) ? board.tile(sx, sy) : center;
+    // visual: three bolts falling from the sky (incTime(0) puts them on the map)
+    const int offs[3][2] = {{-5, -5}, {-6, -3}, {-3, -6}};
+    for(const auto& o : offs) {
+        const auto st = board.tile(cx + o[0], cy + o[1]);
+        const auto s0 = st ? st : center;
         const auto m = eMissile::sCreate<eGodMissile>(
-                    board, st->x(), st->y(), 12.,
-                    cx, cy, 0., 2.);
-        if(m) m->setTexture(eCharacterType::zeus,
-                            eCharacterActionType::fight);
+                    board, s0->x(), s0->y(), 10.,
+                    cx, cy, 0., 3.);
+        if(!m) continue;
+        m->setTexture(eCharacterType::zeus, eCharacterActionType::fight);
+        m->incTime(0);
     }
     eSounds::playFireballHitSound();
 
+    const auto isWater = [](eTile* const t) {
+        return static_cast<int>(t->terrain() & eTerrain::water) != 0;
+    };
+    const auto isStone = [](eTile* const t) {
+        return static_cast<int>(t->terrain() & eTerrain::stones) != 0;
+    };
+
+    // lowest land level just outside the blast
     int minAlt = center->altitude();
-    bool anyStone = false;
     for(int dx = -r - 1; dx <= r + 1; dx++) {
         for(int dy = -r - 1; dy <= r + 1; dy++) {
             const auto t = board.tile(cx + dx, cy + dy);
-            if(!t) continue;
-            const bool stone = static_cast<int>(t->terrain() & eTerrain::stones) != 0;
-            if(!stone) minAlt = std::min(minAlt, t->altitude());
+            if(!t || isWater(t)) continue;
+            minAlt = std::min(minAlt, t->altitude());
         }
     }
+
+    bool changed = false;
     for(int dx = -r; dx <= r; dx++) {
         for(int dy = -r; dy <= r; dy++) {
             if(dx*dx + dy*dy > r*r + 1) continue;
@@ -1912,24 +1922,20 @@ static void eFireballStrike(eGameBoard& board, const int cx, const int cy) {
                     c->killWithCorpse();
                 }
             }
-            const bool stone = static_cast<int>(t->terrain() & eTerrain::stones) != 0;
-            if(stone && !t->underBuilding()) {
+            if(isWater(t) || t->underBuilding()) continue;
+            if(isStone(t)) {
                 t->setTerrain(eTerrain::dry);
-                anyStone = true;
+                changed = true;
+            }
+            if(t->altitude() > minAlt) {
+                t->setAltitude(minAlt);
+                changed = true;
             }
         }
     }
-    if(anyStone) {
-        for(int dx = -r; dx <= r; dx++) {
-            for(int dy = -r; dy <= r; dy++) {
-                if(dx*dx + dy*dy > r*r + 1) continue;
-                const auto t = board.tile(cx + dx, cy + dy);
-                if(!t || t->underBuilding()) continue;
-                if(t->altitude() > minAlt) t->setAltitude(minAlt);
-                const auto c = board.boardCityWithId(t->cityId());
-                if(c) c->incTerrainState();
-            }
-        }
+    if(changed) {
+        const auto c = board.boardCityWithId(center->cityId());
+        if(c) c->incTerrainState();
         center->scheduleNeighboursTerrainUpdate(r + 2);
         board.scheduleTerrainUpdate();
         eSounds::playEarthquakeSound();
